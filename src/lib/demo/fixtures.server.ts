@@ -12,6 +12,7 @@
 
 import { DEMO_USER_ID } from './index';
 import type { DemoRow, DemoTables } from './client';
+import { addMonths, computePlan, monthKey, monthsBetween, presetRates } from '$lib/savings/plan';
 
 export const DEMO_PERSONA = {
 	displayName: 'Riley Morgan',
@@ -2452,12 +2453,143 @@ function assetsAndNetWorth(cal: Cal) {
 	return { assets, netWorthSnapshots: snapshots };
 }
 
+// --- savings ----------------------------------------------------------------
+
+/**
+ * Riley and Sam's savings plan for the current year (or the financial year,
+ * early in the calendar year, so there are always a few months of history),
+ * a few months of payments from before the plan, and a 'savings' share that
+ * lets Sam record their own payments.
+ */
+function savings(cal: Cal, now: Date) {
+	const today = monthKey(now.getFullYear(), now.getMonth());
+	const startsOn =
+		now.getMonth() >= 3 ? monthKey(now.getFullYear(), 0) : monthKey(now.getFullYear() - 1, 6);
+	const goal = 60000;
+	const planRow = owned('savings:plan', cal, -HISTORY_DAYS, {
+		starts_on: startsOn,
+		goal,
+		person_a_name: 'Riley',
+		person_b_name: 'Sam',
+		pay_a: 7800,
+		pay_b: 6400,
+		rates: presetRates('step', goal),
+		preset: 'step',
+		catch_up: true,
+		custom: {}
+	});
+
+	const investments = [
+		['index', 'Index fund portfolio', id('asset:index'), 'Auto-invest goes in on the 2nd.'],
+		['house', 'House deposit account', null, 'Saving for a deposit by the end of next year.'],
+		['super', 'Super top-up', null, 'After-tax contribution. Claim it at tax time.']
+	].map(([key, name, assetId, notes]) =>
+		owned(`savings:inv:${key}`, cal, -HISTORY_DAYS, {
+			name,
+			asset_id: assetId,
+			notes,
+			archived_at: null
+		})
+	);
+	const inv = (key: string) => id(`savings:inv:${key}`);
+
+	// What the plan asks for each month, before any catch-up.
+	const base = computePlan(
+		{
+			id: String(planRow.id),
+			owner_id: DEMO_USER_ID,
+			starts_on: startsOn,
+			goal,
+			person_a_name: 'Riley',
+			person_b_name: 'Sam',
+			pay_a: 7800,
+			pay_b: 6400,
+			rates: presetRates('step', goal),
+			preset: 'step',
+			catch_up: false
+		},
+		[],
+		startsOn
+	);
+
+	const payments: DemoRow[] = [];
+	const pay = (
+		key: string,
+		person: 'a' | 'b',
+		amount: number,
+		period: string,
+		day: number,
+		investment: string | null,
+		note: string | null = null
+	) => {
+		const paidOn = `${period.slice(0, 8)}${pad(day)}`;
+		payments.push({
+			id: id(`savings:pay:${key}`),
+			owner_id: DEMO_USER_ID,
+			person,
+			amount: Math.round(amount),
+			paid_on: paidOn,
+			period,
+			investment_id: investment,
+			note,
+			created_by: person === 'a' ? DEMO_USER_ID : SAM_ID,
+			created_at: `${paidOn}T09:00:00.000Z`,
+			updated_at: `${paidOn}T09:00:00.000Z`
+		});
+	};
+
+	// Before the plan: Riley's auto-invest on its own.
+	for (let k = 3; k >= 1; k--) {
+		const period = addMonths(startsOn, -k);
+		pay(`pre:${k}`, 'a', 1500, period, 2, inv('index'));
+	}
+
+	const elapsed = Math.min(11, monthsBetween(startsOn, today));
+	for (let i = 0; i <= elapsed; i++) {
+		const m = base.months[i];
+		const r = seeded(`savings:${m.key}`);
+		const current = i === elapsed;
+		// Riley: $1,500 to the index fund on the 2nd, the rest to the house deposit.
+		if (!current || cal.dom(0) >= 2) {
+			const total = m.planA * (current ? 1 : 1 + between(r, 0, 0.04));
+			pay(`${m.key}:a1`, 'a', 1500, m.key, 2, inv('index'));
+			pay(`${m.key}:a2`, 'a', total - 1500, m.key, Math.min(cal.dom(0), 5), inv('house'));
+		}
+		// Sam: one transfer a few days into the month. One month came in short.
+		if (!current) {
+			const short = i === 1;
+			pay(
+				`${m.key}:b`,
+				'b',
+				m.planB * (short ? 0.6 : 1 + between(r, -0.005, 0.03)),
+				m.key,
+				4 + Math.floor(r() * 4),
+				inv('house'),
+				short ? 'Car rego and insurance this month.' : null
+			);
+			if (i % 4 === 3) pay(`${m.key}:b-super`, 'b', 250, m.key, 20, inv('super'));
+		}
+	}
+
+	const share = owned('share:savings-sam', cal, -HISTORY_DAYS + 2, {
+		grantee_id: SAM_ID,
+		resource_type: 'savings',
+		resource_id: null,
+		scope: {},
+		perms: ['read', 'write']
+	});
+
+	return { plans: [planRow], investments, payments, share };
+}
+
 // --- everything -------------------------------------------------------------
 
 /** Build every demo table, relative to `now`. */
 export function buildDemoTables(now = new Date()): DemoTables {
 	const cal = calendar(now);
-	const { profiles, shares } = profilesAndShares(cal);
+	const { profiles, shares: baseShares } = profilesAndShares(cal);
+	const savingsData = savings(cal, now);
+	const shares = [...baseShares, savingsData.share];
 	const { projects: projectRows, blocks } = projects(cal);
 	const lists = listsAndChecklists(cal);
 	const habitData = habits(cal);
@@ -2502,6 +2634,9 @@ export function buildDemoTables(now = new Date()): DemoTables {
 		import_batches: financeData.importBatches,
 		import_staging_rows: financeData.importStagingRows,
 		assets: assetData.assets,
-		net_worth_snapshots: assetData.netWorthSnapshots
+		net_worth_snapshots: assetData.netWorthSnapshots,
+		savings_plans: savingsData.plans,
+		savings_investments: savingsData.investments,
+		savings_payments: savingsData.payments
 	};
 }

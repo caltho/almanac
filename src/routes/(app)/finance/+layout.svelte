@@ -7,6 +7,7 @@
 		{ href: '/finance/transactions', label: 'Transactions' },
 		{ href: '/finance/categories', label: 'Categories' },
 		{ href: '/finance/budgets', label: 'Budgets' },
+		{ href: '/finance/savings', label: 'Savings' },
 		{ href: '/finance/assets', label: 'Stuff' },
 		{ href: '/finance/assets/net-worth', label: 'Net worth' },
 		{ href: '/finance/import', label: 'Import' }

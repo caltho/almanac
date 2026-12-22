@@ -9,6 +9,7 @@ export const SHARE_RESOURCE_TYPES = [
 	{ value: 'habits', label: 'Habits' },
 	{ value: 'finance', label: 'Finance' },
 	{ value: 'assets', label: 'Assets' },
+	{ value: 'savings', label: 'Savings plan' },
 	{ value: 'projects', label: 'Projects' },
 	{ value: 'pages', label: 'Pages' }
 ] as const;

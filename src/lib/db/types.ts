@@ -1005,6 +1005,148 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			savings_investments: {
+				Row: {
+					archived_at: string | null;
+					asset_id: string | null;
+					created_at: string;
+					id: string;
+					name: string;
+					notes: string | null;
+					owner_id: string;
+					updated_at: string;
+				};
+				Insert: {
+					archived_at?: string | null;
+					asset_id?: string | null;
+					created_at?: string;
+					id?: string;
+					name: string;
+					notes?: string | null;
+					owner_id: string;
+					updated_at?: string;
+				};
+				Update: {
+					archived_at?: string | null;
+					asset_id?: string | null;
+					created_at?: string;
+					id?: string;
+					name?: string;
+					notes?: string | null;
+					owner_id?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'savings_investments_asset_id_fkey';
+						columns: ['asset_id'];
+						isOneToOne: false;
+						referencedRelation: 'assets';
+						referencedColumns: ['id'];
+					}
+				];
+			};
+			savings_payments: {
+				Row: {
+					amount: number;
+					created_at: string;
+					created_by: string | null;
+					id: string;
+					investment_id: string | null;
+					note: string | null;
+					owner_id: string;
+					paid_on: string;
+					period: string;
+					person: string;
+					updated_at: string;
+				};
+				Insert: {
+					amount: number;
+					created_at?: string;
+					created_by?: string | null;
+					id?: string;
+					investment_id?: string | null;
+					note?: string | null;
+					owner_id: string;
+					paid_on?: string;
+					period: string;
+					person: string;
+					updated_at?: string;
+				};
+				Update: {
+					amount?: number;
+					created_at?: string;
+					created_by?: string | null;
+					id?: string;
+					investment_id?: string | null;
+					note?: string | null;
+					owner_id?: string;
+					paid_on?: string;
+					period?: string;
+					person?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'savings_payments_investment_id_fkey';
+						columns: ['investment_id'];
+						isOneToOne: false;
+						referencedRelation: 'savings_investments';
+						referencedColumns: ['id'];
+					}
+				];
+			};
+			savings_plans: {
+				Row: {
+					catch_up: boolean;
+					created_at: string;
+					custom: Json;
+					goal: number;
+					id: string;
+					owner_id: string;
+					pay_a: number;
+					pay_b: number;
+					person_a_name: string;
+					person_b_name: string;
+					preset: string | null;
+					rates: Json;
+					starts_on: string;
+					updated_at: string;
+				};
+				Insert: {
+					catch_up?: boolean;
+					created_at?: string;
+					custom?: Json;
+					goal: number;
+					id?: string;
+					owner_id: string;
+					pay_a?: number;
+					pay_b?: number;
+					person_a_name?: string;
+					person_b_name?: string;
+					preset?: string | null;
+					rates?: Json;
+					starts_on: string;
+					updated_at?: string;
+				};
+				Update: {
+					catch_up?: boolean;
+					created_at?: string;
+					custom?: Json;
+					goal?: number;
+					id?: string;
+					owner_id?: string;
+					pay_a?: number;
+					pay_b?: number;
+					person_a_name?: string;
+					person_b_name?: string;
+					preset?: string | null;
+					rates?: Json;
+					starts_on?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
 			shares: {
 				Row: {
 					created_at: string;
@@ -1360,6 +1502,15 @@ export type Database = {
 			can_access: {
 				Args: {
 					p_extra?: Json;
+					p_perm?: Database['almanac']['Enums']['share_perm'];
+					p_resource_id: string;
+					p_resource_type: string;
+				};
+				Returns: boolean;
+			};
+			can_access_from: {
+				Args: {
+					p_owner_id: string;
 					p_perm?: Database['almanac']['Enums']['share_perm'];
 					p_resource_id: string;
 					p_resource_type: string;
