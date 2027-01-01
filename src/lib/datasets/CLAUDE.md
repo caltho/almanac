@@ -13,7 +13,7 @@ User-defined small tables. Each dataset has a built-in `name` column plus up to 
 - **Validate columns through `columnsSchema`** in `server.ts` (Zod). UI never trusts raw form input for the columns blob.
 - **Cell values are coerced to the declared type on save** via `coerceCellValue`. Empty inputs become `null`. Don't widen the type set without also extending `coerceCellValue`.
 - **Datasets are hot data.** The list (id, name, columns) sits in the userData store. Row data is cold — load on the dataset detail route, never in `loadHotData`.
-- **Sharing is explicit.** Datasets follow the same `shares` pattern as the fixed-domain tables; RLS uses `can_access('datasets', id, perm)`.
+- **Sharing is explicit.** Datasets follow the same `shares` pattern as the fixed-domain tables; RLS uses `can_access_from(owner_id, 'datasets', id, perm)`.
 
 ## Extension points
 

@@ -19,7 +19,7 @@ parent/child nesting and links to tasks via `tasks.project_id`.
 - `almanac.projects` holds the metadata only. Notes live in
   `almanac.project_blocks` (one row per block: optional `heading`, `body_html`,
   `order_index`), which inherits its RLS from the parent project via
-  `can_access('projects', …)` — shared projects share their blocks. This
+  `can_access_from(owner_id, 'projects', …)` — shared projects share their blocks. This
   mirrors the `checklist_items` parent-inherited pattern.
 - Blocks are **hot** in the userData store (`userData.projectBlocks`), so both
   the list preview and the detail page render from memory. Mutations go through
