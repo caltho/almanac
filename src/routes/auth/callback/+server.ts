@@ -5,7 +5,12 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	const code = url.searchParams.get('code');
 	const tokenHash = url.searchParams.get('token_hash');
 	const type = url.searchParams.get('type');
-	const next = url.searchParams.get('next') ?? '/';
+	// Only ever redirect within this site, so a crafted link can't send people elsewhere after sign-in.
+	const asked = url.searchParams.get('next') ?? '/';
+	const next =
+		URL.canParse(asked, url.origin) && new URL(asked, url.origin).origin === url.origin
+			? asked
+			: '/';
 
 	// New PKCE/magic-link flow returns ?code=...
 	if (code) {
@@ -19,7 +24,6 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	// Legacy email-confirmation flow returns ?token_hash=&type=email
 	if (tokenHash && type) {
 		const { error } = await locals.supabase.auth.verifyOtp({
-			// @ts-expect-error — supabase-js accepts the string union
 			type,
 			token_hash: tokenHash
 		});
